@@ -36,6 +36,8 @@ class Vd2PngConverter:
     def __init__(self, apk):
         self._res_parser = apk.get_android_resources()
         self._apk = apk
+        # Own cache: apk.xml belongs to androguard (find_tags iterates it expecting XML elements)
+        self._xml_cache = {}
         # colors = res_parser.get_color_resources()
 
     def split_argb(self, argb: str):
@@ -141,12 +143,12 @@ class Vd2PngConverter:
             id_ = int(id_.replace('@', ''), 16)
         candidates = res_parser.get_resolved_res_configs(id_)
         conf, name = which(candidates)
-        if name not in self._apk.xml:
+        if name not in self._xml_cache:
             try:
-                self._apk.xml[name] = AXMLPrinter(self._apk.get_file(name)).get_xml_obj()
+                self._xml_cache[name] = AXMLPrinter(self._apk.get_file(name)).get_xml_obj()
             except:
-                self._apk.xml[name] = name
-        return self._apk.xml[name]
+                self._xml_cache[name] = name
+        return self._xml_cache[name]
 
     def conv_path(self, el):
         repl_attr_name(el, "pathData", "d")
