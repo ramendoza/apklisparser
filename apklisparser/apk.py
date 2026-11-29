@@ -3,7 +3,7 @@ import logging
 from androguard.core.apk import APK
 from androguard.core.axml import AXMLPrinter
 
-from apklisparser.build_icon import build_icon
+from apklisparser.build_icon import build_icon, drawable_ref
 
 
 class APK(APK):
@@ -20,21 +20,21 @@ class APK(APK):
                 parts = []
                 try:
                     bg = self.get_part(icon_element, 'background')
-                    if bg is not None and len(bg.values()) > 0:
-                        parts.append(list(bg.values())[0].replace("android:", ""))
+                    if bg is not None and drawable_ref(bg):
+                        parts.append(drawable_ref(bg))
                 except:
                     pass
 
                 try:
                     fg = self.get_part(icon_element, 'foreground')
-                    if fg is not None and len(fg.values()) > 0:
-                        parts.append(list(fg.values())[0].replace("android:", ""))
+                    if fg is not None and drawable_ref(fg):
+                        parts.append(drawable_ref(fg))
                 except:
                     pass
-            elif icon_element.tag == 'layer-list':
-                parts = [icon]  # build_icon -> _axml2png handles layer-list
+            elif icon_element.tag in ('layer-list', 'vector'):
+                parts = [icon]  # build_icon -> _axml2png handles layer-list and vector
             else:
-                parts = [list(icon_element.attrib.values())[0]]
+                parts = [drawable_ref(icon_element) or ""]
 
             parts = [
                 self._resolve_icon_resource(p[1:], max_dpi) if p.startswith("@") else p

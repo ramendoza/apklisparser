@@ -5,6 +5,12 @@ from PIL import Image
 from io import BytesIO
 
 
+def drawable_ref(element):
+    """First attribute that is a resource ref or color; skips width/height/gravity/inset dims."""
+    ref = next((v for v in element.attrib.values() if v.startswith(("@", "#"))), None)
+    return ref.replace("android:", "") if ref else None
+
+
 def layer_from_color(color):
     alpha = 255
     if len(color) > 6:  # ARGB
@@ -22,12 +28,12 @@ def _axml2png(axml, apk):
     if icon_element.tag == 'layer-list':
         parts = []
         for item in icon_element.findall(".//item"):
-            if item.attrib:
-                parts.append(list(item.values())[0])
-            else:  # ponytail: only <shape><solid color>, corners ignored
+            ref = drawable_ref(item)
+            if ref is None:  # ponytail: only <shape><solid color>, corners ignored
                 solid = item.find(".//solid")
-                if solid is not None and solid.attrib:
-                    parts.append(list(solid.values())[0])
+                ref = drawable_ref(solid) if solid is not None else None
+            if ref:
+                parts.append(ref)
         parts = [
             apk._resolve_icon_resource(p[1:], 65536) if p.startswith("@") else p
             for p in parts
